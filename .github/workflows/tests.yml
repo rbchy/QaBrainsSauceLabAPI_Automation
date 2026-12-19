@@ -32,6 +32,15 @@ jobs:
             target/cucumber-reports/
             target/failures/
           if-no-files-found: ignore
+      - name: Keep the JUnit reports for the portfolio count
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: junit-local-${{ strategy.job-index }}
+          path: |
+            **/target/surefire-reports/*.xml
+            **/target/failsafe-reports/*.xml
+          if-no-files-found: ignore
 
   sauce:
     name: Sauce Labs cloud (${{ matrix.browser }} on ${{ matrix.platform }})
@@ -68,3 +77,11 @@ jobs:
           mvn -B --no-transfer-progress clean test -Dsauce=true
           "-Dsauce.browser=${{ matrix.browser }}" "-Dsauce.platform=${{ matrix.platform }}"
           "-Dsauce.build=GitHub Actions #${{ github.run_number }}"
+
+  # Counts the tests above from their JUnit reports and publishes portfolio-stats.json, which keeps the
+  # portfolio (rbchy.github.io/rbchy, the resume, github.com/rbchy) up to date. Never turns CI red.
+  portfolio-stats:
+    needs: [local]
+    permissions:
+      contents: write
+    uses: rbchy/rbchy/.github/workflows/portfolio-stats.yml@main
